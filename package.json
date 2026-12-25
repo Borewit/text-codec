@@ -1,6 +1,6 @@
 {
   "name": "@borewit/text-codec",
-  "version": "0.2.3",
+  "version": "1.0.0",
   "description": "Text Decoder",
   "type": "module",
   "exports": "./lib/index.js",
