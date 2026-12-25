@@ -24,6 +24,20 @@ This module provides **reliable encode/decode support for a small set of encodin
 - `latin1` / `iso-8859-1`
 - `windows-1252`
 
+Decode only (`textEncode` throws a `RangeError`):
+
+- `windows-874` (Thai)
+- `windows-1250` (Central European)
+- `windows-1251` (Cyrillic)
+- `windows-1253` (Greek)
+- `windows-1254` (Turkish)
+- `windows-1255` (Hebrew)
+- `windows-1256` (Arabic)
+- `windows-1257` (Baltic)
+- `windows-1258` (Vietnamese)
+
+These code pages decode the same as the native `TextDecoder`, following the [WHATWG Encoding Standard](https://encoding.spec.whatwg.org/): bytes without a mapping decode to U+FFFD.
+
 These encodings are commonly encountered in metadata formats and legacy text data.
 
 ## ✨ Features
@@ -67,7 +81,7 @@ Encodes a JavaScript string into binary form using the specified encoding.
 **Parameters**
 
 - `input` (`string`) — The string to encode.
-- `encoding` (`SupportedEncoding`, optional) — Encoding type. Defaults to `"utf-8"`.
+- `encoding` (`SupportedEncoding`, optional) — Encoding type. Defaults to `"utf-8"`. The decode-only Windows code pages throw a `RangeError`.
 
 **Returns**
 
