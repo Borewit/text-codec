@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import { type SupportedEncoding, textDecode, textEncode, type WindowsCodePage } from '../lib/index.js';
+import { WHATWG_INDEX } from './fixtures/whatwg-index.js';
 
 describe('Text polyfill encode/decode', () => {
   const encodings: [SupportedEncoding, string][] = [
@@ -384,21 +385,14 @@ describe('Text polyfill encode/decode', () => {
     ];
     const allBytes = Uint8Array.from({ length: 256 }, (_, i) => i);
 
-    function nativeDecoder(encoding: string): TextDecoder | undefined {
-      try {
-        return new TextDecoder(encoding);
-      } catch {
-        return undefined; // Runtime without (full) ICU support for this code page
-      }
-    }
-
     codePages.forEach(encoding => {
-      it(`should decode every byte like the native TextDecoder for ${encoding}`, function () {
-        const native = nativeDecoder(encoding);
-        if (!native) {
-          this.skip();
-        }
-        expect(textDecode(allBytes, encoding)).to.equal(native.decode(allBytes));
+      // Compare with the WHATWG index, not the native TextDecoder: runtimes bundling an older ICU
+      // (Node.js 22 and earlier) deviate from the current index for windows-874, -1253 and -1255.
+      it(`should decode every byte as the WHATWG index specifies for ${encoding}`, () => {
+        const { codePoints } = WHATWG_INDEX[Number(encoding.slice(8))];
+        const decoded = textDecode(allBytes.subarray(0x80), encoding);
+        const expected = String.fromCharCode(...codePoints.map(cp => cp ?? 0xfffd));
+        expect(decoded).to.equal(expected);
       });
 
       it(`should decode ASCII bytes unchanged for ${encoding}`, () => {

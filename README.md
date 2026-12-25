@@ -36,7 +36,7 @@ Decode only (`textEncode` throws a `RangeError`):
 - `windows-1257` (Baltic)
 - `windows-1258` (Vietnamese)
 
-These code pages decode the same as the native `TextDecoder`, following the [WHATWG Encoding Standard](https://encoding.spec.whatwg.org/): bytes without a mapping decode to U+FFFD.
+These code pages decode as the [WHATWG Encoding Standard](https://encoding.spec.whatwg.org/) specifies, like the native `TextDecoder` of current browsers and Node.js: bytes without a mapping decode to U+FFFD. The same result on every runtime, unlike Node.js 22 and earlier, whose bundled ICU still uses older tables for `windows-874`, `windows-1253` and `windows-1255`.
 
 These encodings are commonly encountered in metadata formats and legacy text data.
 
