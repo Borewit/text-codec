@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { type SupportedEncoding, textDecode, textEncode } from '../lib/index.js';
+import { type SupportedEncoding, textDecode, textEncode, type WindowsCodePage } from '../lib/index.js';
 
 describe('Text polyfill encode/decode', () => {
   const encodings: [SupportedEncoding, string][] = [
@@ -367,6 +367,83 @@ describe('Text polyfill encode/decode', () => {
       const str = '\u0081\u008d\u008f\u0090\u009d';
       const bytes = textEncode(str, 'windows-1252');
       expect([...bytes]).to.deep.equal([0x3f, 0x3f, 0x3f, 0x3f, 0x3f]);
+    });
+  });
+
+  describe('Windows code pages (decode only)', () => {
+    const codePages: WindowsCodePage[] = [
+      'windows-874',
+      'windows-1250',
+      'windows-1251',
+      'windows-1253',
+      'windows-1254',
+      'windows-1255',
+      'windows-1256',
+      'windows-1257',
+      'windows-1258'
+    ];
+    const allBytes = Uint8Array.from({ length: 256 }, (_, i) => i);
+
+    function nativeDecoder(encoding: string): TextDecoder | undefined {
+      try {
+        return new TextDecoder(encoding);
+      } catch {
+        return undefined; // Runtime without (full) ICU support for this code page
+      }
+    }
+
+    codePages.forEach(encoding => {
+      it(`should decode every byte like the native TextDecoder for ${encoding}`, function () {
+        const native = nativeDecoder(encoding);
+        if (!native) {
+          this.skip();
+        }
+        expect(textDecode(allBytes, encoding)).to.equal(native.decode(allBytes));
+      });
+
+      it(`should decode ASCII bytes unchanged for ${encoding}`, () => {
+        expect(textDecode(allBytes.subarray(0, 0x80), encoding)).to.equal(
+          textDecode(allBytes.subarray(0, 0x80), 'latin1')
+        );
+      });
+
+      it(`should map every byte to exactly one UTF-16 code unit for ${encoding}`, () => {
+        expect(textDecode(allBytes, encoding)).to.have.length(256);
+      });
+
+      it(`should refuse to encode ${encoding}`, () => {
+        expect(() => textEncode('A', encoding)).to.throw(RangeError, `Encoding '${encoding}' not supported`);
+      });
+    });
+
+    it('should decode Cyrillic text in windows-1251', () => {
+      const bytes = Uint8Array.of(0xcc, 0xf3, 0xe7, 0xfb, 0xea, 0xe0);
+      expect(textDecode(bytes, 'windows-1251')).to.equal('Музыка');
+    });
+
+    it('should decode Greek, Hebrew, Thai and Vietnamese samples', () => {
+      expect(textDecode(Uint8Array.of(0xe1, 0xe2, 0xe3), 'windows-1253')).to.equal('αβγ');
+      expect(textDecode(Uint8Array.of(0xf9, 0xec, 0xe5, 0xed), 'windows-1255')).to.equal('שלום');
+      expect(textDecode(Uint8Array.of(0xa1, 0xa2), 'windows-874')).to.equal('กข');
+      expect(textDecode(Uint8Array.of(0xd5, 0xfd), 'windows-1258')).to.equal('Ơư');
+    });
+
+    it('should decode unmapped bytes to U+FFFD', () => {
+      expect(textDecode(Uint8Array.of(0xaa, 0xd2, 0xff), 'windows-1253')).to.equal('\ufffd\ufffd\ufffd');
+      expect(textDecode(Uint8Array.of(0xdb, 0xfc), 'windows-874')).to.equal('\ufffd\ufffd');
+    });
+
+    it('should decode bytes the WHATWG index maps to C1 controls as C1 controls', () => {
+      expect(textDecode(Uint8Array.of(0x98), 'windows-1251')).to.equal('\u0098');
+    });
+
+    it('should accept the encoding name case-insensitively', () => {
+      expect(textDecode(Uint8Array.of(0xcc), 'Windows-1251' as SupportedEncoding)).to.equal('М');
+    });
+
+    it('should decode input larger than one chunk', () => {
+      const bytes = new Uint8Array(100_000).fill(0xe0);
+      expect(textDecode(bytes, 'windows-1251')).to.equal('а'.repeat(100_000));
     });
   });
 

@@ -6,7 +6,22 @@ export type SupportedEncoding =
   | 'ascii'
   | 'latin1'
   | 'iso-8859-1'
-  | 'windows-1252';
+  | 'windows-1252'
+  | WindowsCodePage;
+
+/**
+ * Single-byte Windows code pages which are supported for decoding only.
+ */
+export type WindowsCodePage =
+  | 'windows-874'
+  | 'windows-1250'
+  | 'windows-1251'
+  | 'windows-1253'
+  | 'windows-1254'
+  | 'windows-1255'
+  | 'windows-1256'
+  | 'windows-1257'
+  | 'windows-1258';
 
 const WINDOWS_1252_EXTRA: Record<number, string> = {
   0x80: '€',
@@ -42,6 +57,23 @@ const WINDOWS_1252_REVERSE: Record<string, number> = {};
 for (const [code, char] of Object.entries(WINDOWS_1252_EXTRA)) {
   WINDOWS_1252_REVERSE[char] = Number.parseInt(code, 10);
 }
+
+/**
+ * Upper half (bytes 0x80 to 0xFF) of the decode-only Windows code pages, one character per byte.
+ * Generated from the WHATWG Encoding Standard indexes (https://encoding.spec.whatwg.org/).
+ * Bytes without a mapping decode to U+FFFD, as with the native TextDecoder.
+ */
+const WINDOWS_CODE_PAGES: Record<string, string> = {
+  874: '€\u0081\u0082\u0083\u0084…\u0086\u0087\u0088\u0089\u008a\u008b\u008c\u008d\u008e\u008f\u0090‘’“”•–—\u0098\u0099\u009a\u009b\u009c\u009d\u009e\u009f\u00a0กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรฤลฦวศษสหฬอฮฯะ\u0e31าำ\u0e34\u0e35\u0e36\u0e37\u0e38\u0e39\u0e3a\ufffd\ufffd\ufffd\ufffd฿เแโใไๅๆ\u0e47\u0e48\u0e49\u0e4a\u0e4b\u0e4c\u0e4d\u0e4e๏๐๑๒๓๔๕๖๗๘๙๚๛\ufffd\ufffd\ufffd\ufffd',
+  1250: '€\u0081‚\u0083„…†‡\u0088‰Š‹ŚŤŽŹ\u0090‘’“”•–—\u0098™š›śťžź\u00a0ˇ˘Ł¤Ą¦§¨©Ş«¬\u00ad®Ż°±˛ł´µ¶·¸ąş»Ľ˝ľżŔÁÂĂÄĹĆÇČÉĘËĚÍÎĎĐŃŇÓÔŐÖ×ŘŮÚŰÜÝŢßŕáâăäĺćçčéęëěíîďđńňóôőö÷řůúűüýţ˙',
+  1251: 'ЂЃ‚ѓ„…†‡€‰Љ‹ЊЌЋЏђ‘’“”•–—\u0098™љ›њќћџ\u00a0ЎўЈ¤Ґ¦§Ё©Є«¬\u00ad®Ї°±Ііґµ¶·ё№є»јЅѕїАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюя',
+  1253: '€\u0081‚ƒ„…†‡\u0088‰\u008a‹\u008c\u008d\u008e\u008f\u0090‘’“”•–—\u0098™\u009a›\u009c\u009d\u009e\u009f\u00a0΅Ά£¤¥¦§¨©\ufffd«¬\u00ad®―°±²³΄µ¶·ΈΉΊ»Ό½ΎΏΐΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ\ufffdΣΤΥΦΧΨΩΪΫάέήίΰαβγδεζηθικλμνξοπρςστυφχψωϊϋόύώ\ufffd',
+  1254: '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008d\u008e\u008f\u0090‘’“”•–—˜™š›œ\u009d\u009eŸ\u00a0¡¢£¤¥¦§¨©ª«¬\u00ad®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏĞÑÒÓÔÕÖ×ØÙÚÛÜİŞßàáâãäåæçèéêëìíîïğñòóôõö÷øùúûüışÿ',
+  1255: '€\u0081‚ƒ„…†‡ˆ‰\u008a‹\u008c\u008d\u008e\u008f\u0090‘’“”•–—˜™\u009a›\u009c\u009d\u009e\u009f\u00a0¡¢£₪¥¦§¨©×«¬\u00ad®¯°±²³´µ¶·¸¹÷»¼½¾¿\u05b0\u05b1\u05b2\u05b3\u05b4\u05b5\u05b6\u05b7\u05b8\u05b9\u05ba\u05bb\u05bc\u05bd־\u05bf׀\u05c1\u05c2׃װױײ׳״\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffdאבגדהוזחטיךכלםמןנסעףפץצקרשת\ufffd\ufffd\u200e\u200f\ufffd',
+  1256: '€پ‚ƒ„…†‡ˆ‰ٹ‹Œچژڈگ‘’“”•–—ک™ڑ›œ\u200c\u200dں\u00a0،¢£¤¥¦§¨©ھ«¬\u00ad®¯°±²³´µ¶·¸¹؛»¼½¾؟ہءآأؤإئابةتثجحخدذرزسشصض×طظعغـفقكàلâمنهوçèéêëىيîï\u064b\u064c\u064d\u064eô\u064f\u0650÷\u0651ù\u0652ûü\u200e\u200fے',
+  1257: '€\u0081‚\u0083„…†‡\u0088‰\u008a‹\u008c¨ˇ¸\u0090‘’“”•–—\u0098™\u009a›\u009c¯˛\u009f\u00a0\ufffd¢£¤\ufffd¦§Ø©Ŗ«¬\u00ad®Æ°±²³´µ¶·ø¹ŗ»¼½¾æĄĮĀĆÄÅĘĒČÉŹĖĢĶĪĻŠŃŅÓŌÕÖ×ŲŁŚŪÜŻŽßąįāćäåęēčéźėģķīļšńņóōõö÷ųłśūüżž˙',
+  1258: '€\u0081‚ƒ„…†‡ˆ‰\u008a‹Œ\u008d\u008e\u008f\u0090‘’“”•–—˜™\u009a›œ\u009d\u009eŸ\u00a0¡¢£¤¥¦§¨©ª«¬\u00ad®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂĂÄÅÆÇÈÉÊË\u0300ÍÎÏĐÑ\u0309ÓÔƠÖ×ØÙÚÛÜƯ\u0303ßàáâăäåæçèéêë\u0301íîïđñ\u0323óôơö÷øùúûüư₫ÿ'
+};
 
 let _utf8Decoder: TextDecoder | null | undefined;
 let _utf8Encoder: TextEncoder | null | undefined;
@@ -91,11 +123,25 @@ export function textDecode(bytes: Uint8Array, encoding: SupportedEncoding = 'utf
       return decodeLatin1(bytes);
     case 'windows-1252':
       return decodeWindows1252(bytes);
+    case 'windows-874':
+    case 'windows-1250':
+    case 'windows-1251':
+    case 'windows-1253':
+    case 'windows-1254':
+    case 'windows-1255':
+    case 'windows-1256':
+    case 'windows-1257':
+    case 'windows-1258':
+      return decodeSingleByte(bytes, WINDOWS_CODE_PAGES[encoding.toLowerCase().slice(8)]);
     default:
       throw new RangeError(`Encoding '${encoding}' not supported`);
   }
 }
 
+/**
+ * Encode text to binary data.
+ * The Windows code pages other than windows-1252 are decode-only and throw a RangeError.
+ */
 export function textEncode(input = '', encoding: SupportedEncoding = 'utf-8'): Uint8Array {
   switch (encoding.toLowerCase() as SupportedEncoding) {
     case 'utf-8':
@@ -268,6 +314,20 @@ function decodeLatin1(bytes: Uint8Array): string {
     const codes = new Array<number>(end - i);
     for (let j = i, k = 0; j < end; j++, k++) {
       codes[k] = bytes[j];
+    }
+    parts.push(String.fromCharCode.apply(null, codes as unknown as number[]));
+  }
+  return parts.join('');
+}
+
+function decodeSingleByte(bytes: Uint8Array, upperHalf: string): string {
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    const end = Math.min(bytes.length, i + CHUNK);
+    const codes = new Array<number>(end - i);
+    for (let j = i, k = 0; j < end; j++, k++) {
+      const b = bytes[j];
+      codes[k] = b < 0x80 ? b : upperHalf.charCodeAt(b - 0x80);
     }
     parts.push(String.fromCharCode.apply(null, codes as unknown as number[]));
   }
